@@ -1,0 +1,16 @@
+<MudPaper Class="metric-card" Elevation="0">
+    <MudText Typo="Typo.overline">@Title</MudText>
+    <div class="metric-card__value">@Value</div>
+    <MudText Typo="Typo.body2" Class="metric-card__meta">@Description</MudText>
+</MudPaper>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Description { get; set; } = string.Empty;
+}

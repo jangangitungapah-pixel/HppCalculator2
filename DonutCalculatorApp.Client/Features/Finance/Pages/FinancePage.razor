@@ -1,0 +1,77 @@
+@page "/features/finance"
+
+<PageTitle>Pembukuan</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Finance</MudText>
+            <MudText Typo="Typo.h4">Rekap income dan expense bisnis.</MudText>
+        </div>
+    </header>
+
+    <section class="summary-strip">
+        <DashboardSummaryCard Title="Income" Value="Rp 21,8 jt" Description="Pendapatan tercatat bulan berjalan." />
+        <DashboardSummaryCard Title="Expense" Value="Rp 13,2 jt" Description="Biaya bahan, produksi, dan operasional." />
+        <DashboardSummaryCard Title="Net Margin" Value="Rp 8,6 jt" Description="Selisih income dan expense." />
+        <DashboardSummaryCard Title="Cash Flow" Value="Stabil" Description="Arus kas terjaga dengan stok sehat." />
+    </section>
+
+    <BaseTable TItem="FinanceRecord"
+               Items="@_records"
+               Columns="@_columns"
+               Loading="false">
+        <ToolbarContent>
+            <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">4 record</MudChip>
+        </ToolbarContent>
+    </BaseTable>
+</div>
+
+@code {
+    private readonly IReadOnlyList<FinanceRecord> _records =
+    [
+        new() { Date = DateTime.Today, Amount = 2150000m, Type = FinanceType.Income, Source = "POS", Description = "Penjualan outlet pusat" },
+        new() { Date = DateTime.Today, Amount = 480000m, Type = FinanceType.Expense, Source = "Purchasing", Description = "Pembelian susu dan topping" },
+        new() { Date = DateTime.Today.AddDays(-1), Amount = 1750000m, Type = FinanceType.Income, Source = "POS", Description = "Penjualan event catering" },
+        new() { Date = DateTime.Today.AddDays(-1), Amount = 320000m, Type = FinanceType.Expense, Source = "Packaging", Description = "Kemasan box donut" }
+    ];
+
+    private readonly IReadOnlyList<BaseTableColumn<FinanceRecord>> _columns =
+    [
+        new()
+        {
+            Title = "Tanggal",
+            SortBy = item => item.Date,
+            SearchTextSelector = item => item.Date.ToShortDateString(),
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.Date.ToString("dd MMM yyyy")</MudText>
+        },
+        new()
+        {
+            Title = "Tipe",
+            SortBy = item => item.Type,
+            SearchTextSelector = item => item.Type.ToString(),
+            CellTemplate = item => @<MudChip T="string" Color="@(item.Type == FinanceType.Income ? Color.Success : Color.Error)" Variant="Variant.Filled">@item.Type</MudChip>
+        },
+        new()
+        {
+            Title = "Source",
+            SortBy = item => item.Source,
+            SearchTextSelector = item => item.Source,
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.Source</MudText>
+        },
+        new()
+        {
+            Title = "Deskripsi",
+            SortBy = item => item.Description,
+            SearchTextSelector = item => item.Description,
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.Description</MudText>
+        },
+        new()
+        {
+            Title = "Amount",
+            SortBy = item => item.Amount,
+            SearchTextSelector = item => item.Amount.ToString(),
+            CellTemplate = item => @<MudText Typo="Typo.subtitle2">@item.Amount.ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+        }
+    ];
+}

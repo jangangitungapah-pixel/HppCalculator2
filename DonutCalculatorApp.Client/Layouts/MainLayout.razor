@@ -1,0 +1,112 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppState AppState
+
+<MudLayout>
+    <MudDrawer @bind-Open="_drawerOpen" Elevation="1" Class="app-shell__drawer">
+        <div class="app-shell__drawer-header">
+            <MudText Typo="Typo.subtitle2" Class="app-shell__eyebrow">DonutCalculatorApp</MudText>
+            <MudText Typo="Typo.h5" Class="app-shell__drawer-title">F&amp;B Control Center</MudText>
+            <MudText Typo="Typo.body2" Class="app-shell__drawer-copy">
+                Satu workspace untuk HPP, stok, resep, produksi, POS, dan pembukuan.
+            </MudText>
+        </div>
+
+        <MudNavMenu Class="app-shell__nav">
+            @foreach (var item in NavigationItems)
+            {
+                <MudNavLink Href="@item.Href" Match="@item.Match" Icon="@item.Icon">
+                    @item.Text
+                </MudNavLink>
+            }
+        </MudNavMenu>
+
+        <MudPaper Class="app-shell__drawer-status" Elevation="0">
+            <MudText Typo="Typo.overline">System State</MudText>
+            <MudChip T="string" Color="@(AppState.IsLoading ? Color.Warning : Color.Success)" Variant="Variant.Filled">
+                @(AppState.IsLoading ? "Processing" : "Ready")
+            </MudChip>
+            <MudText Typo="Typo.body2">@CurrentUser</MudText>
+        </MudPaper>
+    </MudDrawer>
+
+    <MudMainContent>
+        <MudAppBar Elevation="0" Class="app-shell__appbar">
+            <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" OnClick="ToggleDrawer" />
+
+            <div class="app-shell__appbar-title">
+                <MudText Typo="Typo.subtitle2" Class="app-shell__eyebrow">Operations Workspace</MudText>
+                <MudText Typo="Typo.h6">HPP Calculator + F&amp;B Business Management</MudText>
+            </div>
+
+            <MudSpacer />
+
+            <MudIconButton
+                Icon="@(AppState.IsDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)"
+                Color="Color.Inherit"
+                OnClick="ToggleTheme" />
+
+            <MudAvatar Color="Color.Secondary" Class="app-shell__avatar">
+                @UserInitials
+            </MudAvatar>
+        </MudAppBar>
+
+        <MudContainer MaxWidth="MaxWidth.False" Class="app-shell__content">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = true;
+
+    private IReadOnlyList<NavigationItem> NavigationItems { get; } =
+    [
+        new("Dashboard", "/", Icons.Material.Rounded.SpaceDashboard, NavLinkMatch.All),
+        new("Katalog Material", "/features/material-catalog", Icons.Material.Rounded.Inventory2, NavLinkMatch.Prefix),
+        new("Gudang", "/features/inventory", Icons.Material.Rounded.Warehouse, NavLinkMatch.Prefix),
+        new("Resep", "/features/recipe", Icons.Material.Rounded.MenuBook, NavLinkMatch.Prefix),
+        new("Produksi", "/features/production", Icons.Material.Rounded.Factory, NavLinkMatch.Prefix),
+        new("POS", "/features/pos", Icons.Material.Rounded.PointOfSale, NavLinkMatch.Prefix),
+        new("Pembukuan", "/features/finance", Icons.Material.Rounded.AccountBalanceWallet, NavLinkMatch.Prefix)
+    ];
+
+    private string CurrentUser => AppState.UserInfo ?? "Operations Supervisor";
+
+    private string UserInitials => string.Concat(
+        CurrentUser
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(item => char.ToUpperInvariant(item[0])));
+
+    protected override void OnInitialized()
+    {
+        AppState.StateChanged += HandleStateChanged;
+    }
+
+    private void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    private void ToggleTheme()
+    {
+        AppState.ToggleDarkMode();
+    }
+
+    private void HandleStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AppState.StateChanged -= HandleStateChanged;
+    }
+
+    private sealed record NavigationItem(
+        string Text,
+        string Href,
+        string Icon,
+        NavLinkMatch Match);
+}

@@ -1,0 +1,27 @@
+@implements IDisposable
+@inject AppState AppState
+
+<MudOverlay Visible="@AppState.IsLoading" DarkBackground="true" ZIndex="5000">
+    <MudPaper Class="loading-overlay" Elevation="8">
+        <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">Memproses permintaan</MudText>
+        <MudText Typo="Typo.body2">Mohon tunggu, sistem sedang menyiapkan data terbaru.</MudText>
+    </MudPaper>
+</MudOverlay>
+
+@code {
+    protected override void OnInitialized()
+    {
+        AppState.StateChanged += HandleStateChanged;
+    }
+
+    private void HandleStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AppState.StateChanged -= HandleStateChanged;
+    }
+}

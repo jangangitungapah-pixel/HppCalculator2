@@ -1,0 +1,265 @@
+@page "/features/recipe"
+@inject INotificationService NotificationService
+@inject AppState AppState
+
+<PageTitle>Recipe Builder</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Recipe Builder</MudText>
+            <MudText Typo="Typo.h4">Susun banyak resep sekaligus dengan multi-tab.</MudText>
+            <MudText Typo="Typo.body1">
+                Setiap tab menyimpan state editor masing-masing, sehingga tim bisa berpindah antar resep tanpa kehilangan konteks kerja.
+            </MudText>
+        </div>
+    </header>
+
+    <MultiTabContainer Tabs="@_tabs"
+                       ActiveTabId="@_activeTabId"
+                       ActiveTabIdChanged="HandleActiveTabChangedAsync"
+                       TabClosed="HandleTabClosedAsync"
+                       AddTabRequested="AddNewTabAsync" />
+</div>
+
+@code {
+    private readonly List<Material> _materials =
+    [
+        new() { Name = "Tepung Protein Tinggi", Unit = "gram", PricePerUnit = 18000m, Category = "Dry Goods" },
+        new() { Name = "Gula Halus", Unit = "gram", PricePerUnit = 21000m, Category = "Dry Goods" },
+        new() { Name = "Susu Cair", Unit = "ml", PricePerUnit = 24000m, Category = "Dairy" },
+        new() { Name = "Topping Cokelat", Unit = "gram", PricePerUnit = 38000m, Category = "Topping" }
+    ];
+
+    private readonly List<MultiTabItem> _tabs = [];
+    private string? _activeTabId;
+
+    protected override void OnInitialized()
+    {
+        AddRecipeTab("Donut Original");
+        AddRecipeTab("Donut Cokelat");
+    }
+
+    private Task HandleActiveTabChangedAsync(string? tabId)
+    {
+        _activeTabId = tabId;
+        return Task.CompletedTask;
+    }
+
+    private Task AddNewTabAsync()
+    {
+        AddRecipeTab($"Resep Baru {_tabs.Count + 1}");
+        return Task.CompletedTask;
+    }
+
+    private Task HandleTabClosedAsync(string tabId)
+    {
+        var existingTab = _tabs.FirstOrDefault(item => item.Id == tabId);
+        if (existingTab is not null)
+        {
+            _tabs.Remove(existingTab);
+            _activeTabId = _tabs.LastOrDefault()?.Id;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void AddRecipeTab(string title)
+    {
+        var state = new RecipeEditorState
+        {
+            Title = title,
+            OutputQuantityText = "12",
+            OutputUnit = "pcs",
+            SelectedMaterialId = _materials[0].Id.ToString()
+        };
+
+        var tab = new MultiTabItem
+        {
+            Title = title,
+            State = state,
+            ChildContent = BuildRecipeEditor(state)
+        };
+
+        _tabs.Add(tab);
+        _activeTabId = tab.Id;
+    }
+
+    private RenderFragment BuildRecipeEditor(RecipeEditorState state) => @<div class="recipe-builder">
+        <MudPaper Class="panel-card recipe-builder__main" Elevation="0">
+            <div class="panel-card__header">
+                <div>
+                    <h2 class="panel-card__title">@state.Title</h2>
+                    <p class="panel-card__description">Formulasi resep berbasis material katalog, bukan stok gudang.</p>
+                </div>
+            </div>
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="6">
+                    <BaseInput Label="Nama Resep" Value="@state.Title" ValueChanged="value => UpdateRecipeName(state, value)" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <BaseInput Label="Output Qty" Value="@state.OutputQuantityText" ValueChanged="value => UpdateOutputQuantity(state, value)" InputType="InputType.Number" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <BaseSelect TValue="string" Label="Output Unit" Value="@state.OutputUnit" ValueChanged="value => UpdateOutputUnit(state, value)" Items="@OutputUnits" />
+                </MudItem>
+            </MudGrid>
+
+            <MudDivider Class="my-4" />
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="5">
+                    <BaseSelect TValue="string" Label="Material" Value="@state.SelectedMaterialId" ValueChanged="value => state.SelectedMaterialId = value" Items="@MaterialOptions" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <BaseInput Label="Quantity" Value="@state.NewItemQuantity" ValueChanged="value => state.NewItemQuantity = value ?? string.Empty" InputType="InputType.Number" />
+                </MudItem>
+                <MudItem xs="12" md="4" Class="d-flex align-center">
+                    <BaseButton Text="Tambah Material" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="args => AddMaterialLineAsync(args, state)" />
+                </MudItem>
+            </MudGrid>
+
+            <MudList T="RecipeLine" Dense="true" Class="mt-4">
+                @foreach (var item in state.Items)
+                {
+                    <MudListItem T="RecipeLine">
+                        <div class="selection-list__item w-100">
+                            <div>
+                                <MudText Typo="Typo.subtitle2">@item.MaterialName</MudText>
+                                <MudText Typo="Typo.body2">@item.Quantity @item.Unit</MudText>
+                            </div>
+                            <MudText Typo="Typo.subtitle2">@item.LineCost.ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+                        </div>
+                    </MudListItem>
+                }
+            </MudList>
+        </MudPaper>
+
+        <MudPaper Class="panel-card recipe-builder__side" Elevation="0">
+            <div class="panel-card__header">
+                <div>
+                    <h2 class="panel-card__title">HPP Snapshot</h2>
+                    <p class="panel-card__description">Kalkulasi berjalan setiap item bahan diperbarui.</p>
+                </div>
+            </div>
+
+            <div class="selection-list">
+                <div class="selection-list__item">
+                    <MudText Typo="Typo.subtitle2">Item Resep</MudText>
+                    <MudText Typo="Typo.subtitle2">@state.Items.Count</MudText>
+                </div>
+                <div class="selection-list__item">
+                    <MudText Typo="Typo.subtitle2">Total Cost</MudText>
+                    <MudText Typo="Typo.subtitle2">@CalculateCost(state).ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+                </div>
+                <div class="selection-list__item">
+                    <MudText Typo="Typo.subtitle2">Cost per Output</MudText>
+                    <MudText Typo="Typo.subtitle2">@CalculateCostPerOutput(state).ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+                </div>
+            </div>
+
+            <MudDivider Class="my-4" />
+
+            <BaseButton Text="Simpan Resep" StartIcon="@Icons.Material.Rounded.Save" OnClick="args => SaveRecipeAsync(args, state)" />
+        </MudPaper>
+    </div>;
+
+    private IReadOnlyCollection<SelectOption<string>> MaterialOptions =>
+        _materials.Select(item => new SelectOption<string> { Text = $"{item.Name} ({item.Unit})", Value = item.Id.ToString() }).ToList();
+
+    private IReadOnlyCollection<SelectOption<string>> OutputUnits =>
+    [
+        new() { Text = "pcs", Value = "pcs" },
+        new() { Text = "tray", Value = "tray" },
+        new() { Text = "box", Value = "box" }
+    ];
+
+    private Task UpdateRecipeName(RecipeEditorState state, string? value)
+    {
+        state.Title = string.IsNullOrWhiteSpace(value) ? "Untitled Recipe" : value;
+        var tab = _tabs.First(item => ReferenceEquals(item.State, state));
+        tab.Title = state.Title;
+        return Task.CompletedTask;
+    }
+
+    private Task UpdateOutputQuantity(RecipeEditorState state, string? value)
+    {
+        state.OutputQuantityText = value ?? string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private Task UpdateOutputUnit(RecipeEditorState state, string? value)
+    {
+        state.OutputUnit = value ?? "pcs";
+        return Task.CompletedTask;
+    }
+
+    private Task AddMaterialLineAsync(MouseEventArgs _, RecipeEditorState state)
+    {
+        if (!Guid.TryParse(state.SelectedMaterialId, out var materialId))
+        {
+            NotificationService.ShowWarning("Pilih material terlebih dahulu.");
+            return Task.CompletedTask;
+        }
+
+        if (!decimal.TryParse(state.NewItemQuantity, out var quantity) || quantity <= 0)
+        {
+            NotificationService.ShowWarning("Quantity material harus lebih besar dari nol.");
+            return Task.CompletedTask;
+        }
+
+        var material = _materials.First(item => item.Id == materialId);
+        state.Items.Add(new RecipeLine
+        {
+            MaterialId = material.Id,
+            MaterialName = material.Name,
+            Quantity = quantity,
+            Unit = material.Unit,
+            LineCost = quantity * material.PricePerUnit
+        });
+
+        state.NewItemQuantity = string.Empty;
+        NotificationService.ShowSuccess($"{material.Name} ditambahkan ke resep.");
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveRecipeAsync(MouseEventArgs _, RecipeEditorState state)
+    {
+        AppState.SetLoading(true);
+        await Task.Delay(450);
+        AppState.SetLoading(false);
+        NotificationService.ShowInformation($"Resep {state.Title} tersimpan dengan estimasi HPP {CalculateCost(state).ToString("C0", new System.Globalization.CultureInfo("id-ID"))}.");
+    }
+
+    private decimal CalculateCost(RecipeEditorState state)
+    {
+        return state.Items.Sum(item => item.LineCost);
+    }
+
+    private decimal CalculateCostPerOutput(RecipeEditorState state)
+    {
+        return decimal.TryParse(state.OutputQuantityText, out var outputQuantity) && outputQuantity > 0
+            ? CalculateCost(state) / outputQuantity
+            : 0m;
+    }
+
+    private sealed class RecipeEditorState
+    {
+        public string Title { get; set; } = string.Empty;
+        public string OutputQuantityText { get; set; } = "12";
+        public string OutputUnit { get; set; } = "pcs";
+        public string? SelectedMaterialId { get; set; }
+        public string NewItemQuantity { get; set; } = string.Empty;
+        public List<RecipeLine> Items { get; } = [];
+    }
+
+    private sealed class RecipeLine
+    {
+        public Guid MaterialId { get; set; }
+        public string MaterialName { get; set; } = string.Empty;
+        public decimal Quantity { get; set; }
+        public string Unit { get; set; } = string.Empty;
+        public decimal LineCost { get; set; }
+    }
+}

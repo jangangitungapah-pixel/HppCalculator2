@@ -1,0 +1,251 @@
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+    font-family: "DM Sans", system-ui, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top left, rgba(201, 106, 22, 0.16), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(37, 93, 122, 0.16), transparent 22%),
+        #f5f1ea;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+#app {
+    min-height: 100vh;
+}
+
+.mud-main-content {
+    min-height: 100vh;
+}
+
+.app-shell__eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    opacity: 0.7;
+}
+
+.workspace-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.workspace-page__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.workspace-page__header-copy {
+    max-width: 720px;
+}
+
+.workspace-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.workspace-grid__full {
+    grid-column: 1 / -1;
+}
+
+.workspace-grid__wide {
+    grid-column: span 8;
+}
+
+.workspace-grid__side {
+    grid-column: span 4;
+}
+
+.metric-card,
+.panel-card,
+.feature-card {
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: 22px;
+}
+
+.metric-card__value {
+    margin-top: 0.85rem;
+    font-family: "Manrope", sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.metric-card__meta {
+    margin-top: 0.75rem;
+    opacity: 0.76;
+}
+
+.panel-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.panel-card__title {
+    margin: 0;
+    font-family: "Manrope", sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.panel-card__description {
+    margin-top: 0.45rem;
+    opacity: 0.78;
+}
+
+.base-table {
+    padding: 1rem;
+    border-radius: 24px;
+}
+
+.base-table__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.base-table__search {
+    min-width: min(320px, 100%);
+}
+
+.base-table__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.base-toast {
+    margin-bottom: 0.75rem;
+}
+
+.multi-tab {
+    padding: 1rem;
+    border-radius: 24px;
+}
+
+.multi-tab__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.multi-tab__content {
+    min-height: 320px;
+}
+
+.loading-overlay {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: min(90vw, 320px);
+    padding: 1.5rem;
+    border-radius: 24px;
+    text-align: center;
+}
+
+.recipe-builder,
+.pos-workspace {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.recipe-builder__main,
+.pos-workspace__menu {
+    grid-column: span 8;
+}
+
+.recipe-builder__side,
+.pos-workspace__cart {
+    grid-column: span 4;
+}
+
+.selection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.selection-list__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.52);
+}
+
+.summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+#blazor-error-ui {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    display: none;
+    padding: 1rem 1.25rem;
+    border-radius: 16px;
+    background: #fff0ec;
+    color: #7a1c14;
+    box-shadow: 0 18px 40px rgba(29, 23, 18, 0.18);
+    z-index: 6000;
+}
+
+@media (max-width: 1100px) {
+    .workspace-grid__wide,
+    .workspace-grid__side,
+    .recipe-builder__main,
+    .recipe-builder__side,
+    .pos-workspace__menu,
+    .pos-workspace__cart {
+        grid-column: 1 / -1;
+    }
+
+    .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .workspace-page__header,
+    .base-table__toolbar,
+    .multi-tab__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .summary-strip {
+        grid-template-columns: 1fr;
+    }
+}

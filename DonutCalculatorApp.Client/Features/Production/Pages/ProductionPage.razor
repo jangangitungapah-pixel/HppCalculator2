@@ -1,0 +1,76 @@
+@page "/features/production"
+@inject INotificationService NotificationService
+@inject AppState AppState
+
+<PageTitle>Produksi</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Production</MudText>
+            <MudText Typo="Typo.h4">Eksekusi batch produksi dengan validasi stok.</MudText>
+        </div>
+    </header>
+
+    <MudPaper Class="panel-card" Elevation="0">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" md="4">
+                <BaseSelect TValue="string" Label="Resep" Value="@_selectedRecipe" ValueChanged="value => _selectedRecipe = value" Items="@RecipeOptions" />
+            </MudItem>
+            <MudItem xs="12" md="2">
+                <BaseInput Label="Qty Produksi" Value="@_quantity" ValueChanged="value => _quantity = value ?? string.Empty" InputType="InputType.Number" />
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <BaseSelect TValue="ProductionStatus?" Label="Status" Value="@_selectedStatus" ValueChanged="value => _selectedStatus = value" Items="@StatusOptions" />
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <BaseInput Label="Tanggal Produksi" Value="@_productionDate" ValueChanged="value => _productionDate = value ?? string.Empty" InputType="InputType.Date" />
+            </MudItem>
+            <MudItem xs="12">
+                <BaseInput Label="Catatan Produksi" Value="@_notes" ValueChanged="value => _notes = value ?? string.Empty" Lines="4" />
+            </MudItem>
+        </MudGrid>
+
+        <MudStack Row="true" Spacing="2" Class="mt-4">
+            <BaseButton Text="Simpan Batch" Loading="@_saving" StartIcon="@Icons.Material.Rounded.PlaylistAddCheckCircle" OnClick="SaveProductionAsync" />
+            <BaseButton Text="Validasi Stok" Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Rounded.Verified" OnClick="ValidateStockAsync" />
+        </MudStack>
+    </MudPaper>
+</div>
+
+@code {
+    private string? _selectedRecipe = "Donut Original";
+    private string _quantity = "24";
+    private ProductionStatus? _selectedStatus = ProductionStatus.Draft;
+    private string _productionDate = DateTime.Today.ToString("yyyy-MM-dd");
+    private string _notes = "Batch pagi untuk supply gerai utama.";
+    private bool _saving;
+
+    private IReadOnlyCollection<SelectOption<string>> RecipeOptions =>
+    [
+        new() { Text = "Donut Original", Value = "Donut Original" },
+        new() { Text = "Donut Cokelat", Value = "Donut Cokelat" },
+        new() { Text = "Donut Matcha", Value = "Donut Matcha" }
+    ];
+
+    private IReadOnlyCollection<SelectOption<ProductionStatus?>> StatusOptions =>
+        Enum.GetValues<ProductionStatus>()
+            .Select(item => new SelectOption<ProductionStatus?> { Text = item.ToString(), Value = item })
+            .ToList();
+
+    private async Task SaveProductionAsync(MouseEventArgs _)
+    {
+        _saving = true;
+        AppState.SetLoading(true);
+        await Task.Delay(650);
+        AppState.SetLoading(false);
+        _saving = false;
+        NotificationService.ShowSuccess("Batch produksi berhasil disimpan.");
+    }
+
+    private Task ValidateStockAsync(MouseEventArgs _)
+    {
+        NotificationService.ShowInformation("Validasi stok dummy berhasil. Semua bahan tersedia untuk batch ini.");
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,149 @@
+@page "/"
+@inject INotificationService NotificationService
+@inject AppState AppState
+@inject NavigationManager NavigationManager
+
+<PageTitle>Dashboard | Donut Calculator App</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Dashboard</MudText>
+            <MudText Typo="Typo.h3">Ringkasan operasional harian F&amp;B.</MudText>
+            <MudText Typo="Typo.body1">
+                Semua area kerja inti dirancang konsisten: material, gudang, recipe builder, produksi, POS, dan pembukuan.
+            </MudText>
+        </div>
+
+        <div class="workspace-page__actions">
+            <BaseButton Text="Refresh Snapshot" StartIcon="@Icons.Material.Rounded.Refresh" Loading="@_refreshing" OnClick="RefreshAsync" />
+            <BaseButton Text="Open Inventory" Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Rounded.Warehouse" OnClick="NavigateInventoryAsync" />
+        </div>
+    </header>
+
+    <BaseToast Visible="@_showToast" VisibleChanged="HandleToastChangedAsync" Message="@_toastMessage" Severity="@Severity.Info" />
+
+    <section class="summary-strip">
+        @foreach (var metric in Metrics)
+        {
+            <MudPaper Class="metric-card" Elevation="0">
+                <MudText Typo="Typo.overline">@metric.Label</MudText>
+                <div class="metric-card__value">@metric.Value</div>
+                <MudText Typo="Typo.body2" Class="metric-card__meta">@metric.Description</MudText>
+            </MudPaper>
+        }
+    </section>
+
+    <section class="workspace-grid">
+        <MudPaper Class="panel-card workspace-grid__wide" Elevation="0">
+            <div class="panel-card__header">
+                <div>
+                    <h2 class="panel-card__title">Operational Lanes</h2>
+                    <p class="panel-card__description">
+                        Desain system dibagi menjadi lane yang jelas agar scaling UI dan logic berikutnya tetap rapi.
+                    </p>
+                </div>
+            </div>
+
+            <MudGrid Spacing="2">
+                @foreach (var lane in Lanes)
+                {
+                    <MudItem xs="12" md="6">
+                        <MudPaper Class="feature-card" Elevation="0">
+                            <MudText Typo="Typo.subtitle1">@lane.Title</MudText>
+                            <MudText Typo="Typo.body2">@lane.Description</MudText>
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+        </MudPaper>
+
+        <MudPaper Class="panel-card workspace-grid__side" Elevation="0">
+            <div class="panel-card__header">
+                <div>
+                    <h2 class="panel-card__title">System Notes</h2>
+                    <p class="panel-card__description">UI state global dan visual theme sudah tersambung ke `AppState`.</p>
+                </div>
+            </div>
+
+            <div class="selection-list">
+                <div class="selection-list__item">
+                    <div>
+                        <MudText Typo="Typo.subtitle2">Operator</MudText>
+                        <MudText Typo="Typo.body2">@CurrentOperator</MudText>
+                    </div>
+                    <MudChip T="string" Color="Color.Secondary" Variant="Variant.Filled">User</MudChip>
+                </div>
+                <div class="selection-list__item">
+                    <div>
+                        <MudText Typo="Typo.subtitle2">Theme Mode</MudText>
+                        <MudText Typo="Typo.body2">@(AppState.IsDarkMode ? "Dark" : "Light")</MudText>
+                    </div>
+                    <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">Theme</MudChip>
+                </div>
+                <div class="selection-list__item">
+                    <div>
+                        <MudText Typo="Typo.subtitle2">Loading Overlay</MudText>
+                        <MudText Typo="Typo.body2">Terhubung ke semua action async penting.</MudText>
+                    </div>
+                    <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">Ready</MudChip>
+                </div>
+            </div>
+        </MudPaper>
+    </section>
+</div>
+
+@code {
+    private bool _refreshing;
+    private bool _showToast = true;
+    private string _toastMessage = "Dashboard menampilkan data dummy operasional yang siap diganti data live pada phase berikutnya.";
+
+    private IReadOnlyList<DashboardMetric> Metrics { get; } =
+    [
+        new("Material Aktif", "128", "Bahan baku terdaftar di katalog."),
+        new("Stok Kritis", "9", "Item gudang di bawah minimum stock."),
+        new("Batch Produksi", "14", "Produksi aktif atau terjadwal hari ini."),
+        new("Penjualan Hari Ini", "Rp 8,4 jt", "Ringkasan transaksi POS berjalan.")
+    ];
+
+    private IReadOnlyList<DashboardLane> Lanes { get; } =
+    [
+        new("Master Data", "Katalog material menjadi sumber tunggal untuk harga unit, kategori, dan satuan."),
+        new("Warehouse Control", "Inventory menyimpan stok per material dan menjadi acuan validasi produksi."),
+        new("Recipe Builder", "Resep disusun dari material untuk menggerakkan HPP dan pemakaian bahan."),
+        new("Revenue to Ledger", "POS dan finance terhubung sehingga semua transaksi masuk pembukuan.")
+    ];
+
+    private string CurrentOperator => AppState.UserInfo ?? "Operations Supervisor";
+
+    protected override void OnInitialized()
+    {
+        AppState.SetUserInfo("Operations Supervisor");
+    }
+
+    private async Task RefreshAsync(MouseEventArgs _)
+    {
+        _refreshing = true;
+        AppState.SetLoading(true);
+        await Task.Delay(700);
+        AppState.SetLoading(false);
+        _refreshing = false;
+        NotificationService.ShowSuccess("Dashboard berhasil diperbarui.");
+    }
+
+    private Task NavigateInventoryAsync(MouseEventArgs _)
+    {
+        NavigationManager.NavigateTo("/features/inventory");
+        return Task.CompletedTask;
+    }
+
+    private Task HandleToastChangedAsync(bool value)
+    {
+        _showToast = value;
+        return Task.CompletedTask;
+    }
+
+    private sealed record DashboardMetric(string Label, string Value, string Description);
+
+    private sealed record DashboardLane(string Title, string Description);
+}

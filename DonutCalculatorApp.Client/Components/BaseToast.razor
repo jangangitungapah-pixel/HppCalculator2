@@ -1,0 +1,30 @@
+@if (Visible && !string.IsNullOrWhiteSpace(Message))
+{
+    <MudAlert Severity="@Severity"
+              Variant="Variant.Filled"
+              Dense="true"
+              ShowCloseIcon="true"
+              CloseIconClicked="HandleCloseAsync"
+              Class="base-toast">
+        @Message
+    </MudAlert>
+}
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter]
+    public string Message { get; set; } = string.Empty;
+
+    [Parameter]
+    public Severity Severity { get; set; } = Severity.Info;
+
+    private Task HandleCloseAsync()
+    {
+        return VisibleChanged.InvokeAsync(false);
+    }
+}

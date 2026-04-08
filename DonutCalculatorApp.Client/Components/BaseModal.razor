@@ -1,0 +1,73 @@
+<MudDialog @bind-Visible="Visible" Options="@ModalOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h5">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        @ChildContent
+    </DialogContent>
+    <DialogActions>
+        @if (!HideCancelButton)
+        {
+            <BaseButton Text="@CancelText" Variant="Variant.Outlined" Color="Color.Default" OnClick="HandleCancelAsync" />
+        }
+
+        @if (!HideConfirmButton)
+        {
+            <BaseButton Text="@ConfirmText" Loading="@ConfirmLoading" OnClick="HandleConfirmAsync" />
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter]
+    public string ConfirmText { get; set; } = "Simpan";
+
+    [Parameter]
+    public string CancelText { get; set; } = "Batal";
+
+    [Parameter]
+    public bool ConfirmLoading { get; set; }
+
+    [Parameter]
+    public bool HideCancelButton { get; set; }
+
+    [Parameter]
+    public bool HideConfirmButton { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private DialogOptions ModalOptions { get; } = new()
+    {
+        FullWidth = true,
+        MaxWidth = MaxWidth.Small,
+        CloseOnEscapeKey = true,
+        BackdropClick = true
+    };
+
+    private async Task HandleConfirmAsync(MouseEventArgs _)
+    {
+        await OnConfirm.InvokeAsync();
+    }
+
+    private async Task HandleCancelAsync(MouseEventArgs _)
+    {
+        await VisibleChanged.InvokeAsync(false);
+        await OnCancel.InvokeAsync();
+    }
+}

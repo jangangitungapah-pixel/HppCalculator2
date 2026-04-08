@@ -1,0 +1,201 @@
+@page "/features/material-catalog"
+@inject INotificationService NotificationService
+@inject AppState AppState
+
+<PageTitle>Katalog Material</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Material Catalog</MudText>
+            <MudText Typo="Typo.h4">Master data bahan baku yang konsisten dan siap dipakai lintas modul.</MudText>
+            <MudText Typo="Typo.body1">
+                Katalog ini menjadi sumber data untuk gudang, recipe builder, produksi, dan pembukuan.
+            </MudText>
+        </div>
+
+        <div class="workspace-page__actions">
+            <BaseButton Text="Tambah Material" StartIcon="@Icons.Material.Rounded.Add" OnClick="OpenCreateModalAsync" />
+        </div>
+    </header>
+
+    <BaseTable TItem="Material"
+               Items="@_materials"
+               Columns="@_columns"
+               Loading="false">
+        <ToolbarContent>
+            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">
+                @_materials.Count material
+            </MudChip>
+        </ToolbarContent>
+    </BaseTable>
+
+    <BaseModal Title="Tambah Material Baru"
+               Visible="@_showCreateModal"
+               VisibleChanged="HandleModalVisibilityChangedAsync"
+               ConfirmText="Simpan Material"
+               ConfirmLoading="@_saving"
+               OnConfirm="SaveMaterialAsync">
+        <DynamicForm Fields="@_materialFields" FieldsChanged="HandleFieldsChangedAsync" />
+    </BaseModal>
+</div>
+
+@code {
+    private readonly List<Material> _materials =
+    [
+        new()
+        {
+            Name = "Tepung Protein Tinggi",
+            Description = "Bahan utama adonan donut premium.",
+            Unit = "gram",
+            PricePerUnit = 18000m,
+            Category = "Dry Goods",
+            IsActive = true
+        },
+        new()
+        {
+            Name = "Susu Cair Full Cream",
+            Description = "Komponen cair untuk adonan dan glaze.",
+            Unit = "ml",
+            PricePerUnit = 24000m,
+            Category = "Dairy",
+            IsActive = true
+        },
+        new()
+        {
+            Name = "Box Donut 6 pcs",
+            Description = "Kemasan penjualan untuk pelanggan retail.",
+            Unit = "pcs",
+            PricePerUnit = 1800m,
+            Category = "Packaging",
+            IsActive = true
+        }
+    ];
+
+    private readonly List<DynamicFormField> _materialFields =
+    [
+        new() { Key = "Name", Label = "Nama Material", Placeholder = "Contoh: Gula Halus", Required = true },
+        new() { Key = "Category", Label = "Kategori", FieldType = DynamicFormFieldType.Select, Required = true, Options = new List<SelectOption<string>> { new() { Text = "Dry Goods", Value = "Dry Goods" }, new() { Text = "Dairy", Value = "Dairy" }, new() { Text = "Packaging", Value = "Packaging" }, new() { Text = "Fresh Produce", Value = "Fresh Produce" } } },
+        new() { Key = "Unit", Label = "Unit", FieldType = DynamicFormFieldType.Select, Required = true, Options = new List<SelectOption<string>> { new() { Text = "gram", Value = "gram" }, new() { Text = "ml", Value = "ml" }, new() { Text = "pcs", Value = "pcs" } } },
+        new() { Key = "PricePerUnit", Label = "Harga per Unit", Placeholder = "0", FieldType = DynamicFormFieldType.Number, Required = true, HelperText = "Gunakan angka desimal sesuai biaya aktual." },
+        new() { Key = "Description", Label = "Deskripsi", Placeholder = "Deskripsi material", FieldType = DynamicFormFieldType.Multiline, Lines = 4 }
+    ];
+
+    private readonly List<BaseTableColumn<Material>> _columns = [];
+    private bool _showCreateModal;
+    private bool _saving;
+    protected override void OnInitialized()
+    {
+        _columns.AddRange(
+        [
+            new()
+            {
+                Title = "Material",
+                SortBy = item => item.Name,
+                SearchTextSelector = item => item.Name,
+                CellTemplate = item => @<div>
+                    <MudText Typo="Typo.subtitle2">@item.Name</MudText>
+                    <MudText Typo="Typo.body2">@item.Description</MudText>
+                </div>
+            },
+            new()
+            {
+                Title = "Kategori",
+                SortBy = item => item.Category,
+                SearchTextSelector = item => item.Category,
+                CellTemplate = item => @<MudChip T="string" Variant="Variant.Outlined">@item.Category</MudChip>
+            },
+            new()
+            {
+                Title = "Unit",
+                SortBy = item => item.Unit,
+                SearchTextSelector = item => item.Unit,
+                CellTemplate = item => @<MudText Typo="Typo.body2">@item.Unit</MudText>
+            },
+            new()
+            {
+                Title = "Harga",
+                SortBy = item => item.PricePerUnit,
+                SearchTextSelector = item => item.PricePerUnit.ToString(),
+                CellTemplate = item => @<MudText Typo="Typo.body2">@item.PricePerUnit.ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+            },
+            new()
+            {
+                Title = "Status",
+                SortBy = item => item.IsActive,
+                SearchTextSelector = item => item.IsActive ? "Aktif" : "Nonaktif",
+                CellTemplate = item => @<MudChip T="string" Color="@(item.IsActive ? Color.Success : Color.Default)" Variant="Variant.Filled">@(item.IsActive ? "Aktif" : "Nonaktif")</MudChip>
+            }
+        ]);
+    }
+
+    private Task OpenCreateModalAsync(MouseEventArgs _)
+    {
+        _showCreateModal = true;
+        ResetFields();
+        return Task.CompletedTask;
+    }
+
+    private Task HandleModalVisibilityChangedAsync(bool value)
+    {
+        _showCreateModal = value;
+        return Task.CompletedTask;
+    }
+
+    private Task HandleFieldsChangedAsync(IList<DynamicFormField> _)
+    {
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveMaterialAsync()
+    {
+        var name = GetFieldValue("Name");
+        var category = GetFieldValue("Category");
+        var unit = GetFieldValue("Unit");
+        var priceRaw = GetFieldValue("PricePerUnit");
+
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(unit))
+        {
+            NotificationService.ShowWarning("Lengkapi field wajib material terlebih dahulu.");
+            return;
+        }
+
+        if (!decimal.TryParse(priceRaw, out var pricePerUnit))
+        {
+            NotificationService.ShowError("Harga per unit harus berupa angka yang valid.");
+            return;
+        }
+
+        _saving = true;
+        AppState.SetLoading(true);
+        await Task.Delay(600);
+
+        _materials.Insert(0, new Material
+        {
+            Name = name,
+            Category = category,
+            Unit = unit,
+            PricePerUnit = pricePerUnit,
+            Description = GetFieldValue("Description"),
+            IsActive = true
+        });
+
+        AppState.SetLoading(false);
+        _saving = false;
+        _showCreateModal = false;
+        NotificationService.ShowSuccess("Material baru berhasil ditambahkan.");
+    }
+
+    private string GetFieldValue(string key)
+    {
+        return _materialFields.First(item => item.Key == key).Value;
+    }
+
+    private void ResetFields()
+    {
+        foreach (var field in _materialFields)
+        {
+            field.Value = string.Empty;
+        }
+    }
+}

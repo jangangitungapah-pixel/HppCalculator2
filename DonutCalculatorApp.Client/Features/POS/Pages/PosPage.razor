@@ -1,0 +1,168 @@
+@page "/features/pos"
+@inject INotificationService NotificationService
+@inject AppState AppState
+
+<PageTitle>POS</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Point of Sale</MudText>
+            <MudText Typo="Typo.h4">UI kasir sederhana untuk transaksi cepat.</MudText>
+        </div>
+    </header>
+
+    <div class="pos-workspace">
+        <MudPaper Class="panel-card pos-workspace__menu" Elevation="0">
+            <div class="panel-card__header">
+                <div>
+                    <h2 class="panel-card__title">Menu Jual</h2>
+                    <p class="panel-card__description">Pilih item resep yang siap dijual ke pelanggan.</p>
+                </div>
+            </div>
+
+            <MudGrid Spacing="2">
+                @foreach (var item in _menuItems)
+                {
+                    <MudItem xs="12" md="6">
+                        <MudPaper Class="feature-card" Elevation="0">
+                            <MudText Typo="Typo.subtitle1">@item.Name</MudText>
+                            <MudText Typo="Typo.body2">@item.Description</MudText>
+                            <MudText Typo="Typo.h6" Class="mt-3">@item.Price.ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+                            <BaseButton Text="Tambah ke Cart" Class="mt-3" StartIcon="@Icons.Material.Rounded.AddShoppingCart" OnClick="args => AddToCartAsync(args, item)" />
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+        </MudPaper>
+
+        <MudPaper Class="panel-card pos-workspace__cart" Elevation="0">
+            <div class="panel-card__header">
+                <div>
+                    <h2 class="panel-card__title">Cart</h2>
+                    <p class="panel-card__description">Ringkasan transaksi aktif.</p>
+                </div>
+            </div>
+
+            <BaseTable TItem="CartItem"
+                       Items="@_cartItems"
+                       Columns="@_columns"
+                       ShowToolbar="false"
+                       EmptyMessage="Belum ada item di cart." />
+
+            <MudDivider Class="my-4" />
+
+            <BaseSelect TValue="PaymentMethod?" Label="Metode Pembayaran" Value="@_paymentMethod" ValueChanged="value => _paymentMethod = value" Items="@PaymentOptions" />
+
+            <div class="selection-list mt-4">
+                <div class="selection-list__item">
+                    <MudText Typo="Typo.subtitle2">Total</MudText>
+                    <MudText Typo="Typo.subtitle2">@_cartItems.Sum(item => item.Subtotal).ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+                </div>
+            </div>
+
+            <BaseButton Text="Proses Pembayaran" Class="mt-4" Loading="@_processingPayment" StartIcon="@Icons.Material.Rounded.Payments" OnClick="CheckoutAsync" />
+        </MudPaper>
+    </div>
+</div>
+
+@code {
+    private readonly List<MenuItem> _menuItems =
+    [
+        new("Donut Original", "Donut klasik dengan taburan gula.", 14000m),
+        new("Donut Cokelat", "Donut glazed cokelat premium.", 16500m),
+        new("Donut Matcha", "Donut matcha dengan topping almond.", 18000m),
+        new("Box Paket 6 pcs", "Paket campur untuk pembelian bundling.", 90000m)
+    ];
+
+    private readonly List<CartItem> _cartItems =
+    [
+        new("Donut Original", 2, 14000m),
+        new("Donut Cokelat", 1, 16500m)
+    ];
+
+    private readonly IReadOnlyList<BaseTableColumn<CartItem>> _columns =
+    [
+        new()
+        {
+            Title = "Item",
+            SortBy = item => item.Name,
+            SearchTextSelector = item => item.Name,
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.Name</MudText>
+        },
+        new()
+        {
+            Title = "Qty",
+            SortBy = item => item.Quantity,
+            SearchTextSelector = item => item.Quantity.ToString(),
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.Quantity</MudText>
+        },
+        new()
+        {
+            Title = "Subtotal",
+            SortBy = item => item.Subtotal,
+            SearchTextSelector = item => item.Subtotal.ToString(),
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.Subtotal.ToString("C0", new System.Globalization.CultureInfo("id-ID"))</MudText>
+        }
+    ];
+
+    private PaymentMethod? _paymentMethod = PaymentMethod.QRIS;
+    private bool _processingPayment;
+
+    private IReadOnlyCollection<SelectOption<PaymentMethod?>> PaymentOptions =>
+        Enum.GetValues<PaymentMethod>()
+            .Select(item => new SelectOption<PaymentMethod?> { Text = item.ToString(), Value = item })
+            .ToList();
+
+    private Task AddToCartAsync(MouseEventArgs _, MenuItem item)
+    {
+        var existingItem = _cartItems.FirstOrDefault(cartItem => cartItem.Name == item.Name);
+        if (existingItem is null)
+        {
+            _cartItems.Add(new CartItem(item.Name, 1, item.Price));
+        }
+        else
+        {
+            existingItem.Quantity += 1;
+        }
+
+        NotificationService.ShowSuccess($"{item.Name} ditambahkan ke cart.");
+        return Task.CompletedTask;
+    }
+
+    private async Task CheckoutAsync(MouseEventArgs _)
+    {
+        if (_cartItems.Count == 0)
+        {
+            NotificationService.ShowWarning("Cart masih kosong.");
+            return;
+        }
+
+        _processingPayment = true;
+        AppState.SetLoading(true);
+        await Task.Delay(700);
+        AppState.SetLoading(false);
+        _processingPayment = false;
+        NotificationService.ShowSuccess("Pembayaran dummy berhasil diproses.");
+    }
+
+    private sealed record MenuItem(string Name, string Description, decimal Price);
+
+    private sealed class CartItem
+    {
+        public CartItem(string name, int quantity, decimal price)
+        {
+            Name = name;
+            Quantity = quantity;
+            Price = price;
+        }
+
+        public string Name { get; }
+
+        public int Quantity { get; set; }
+
+        public decimal Price { get; }
+
+        public decimal Subtotal => Quantity * Price;
+    }
+}

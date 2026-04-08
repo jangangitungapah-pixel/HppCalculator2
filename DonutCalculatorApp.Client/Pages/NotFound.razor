@@ -1,0 +1,22 @@
+<MudPaper Class="panel-card" Elevation="0">
+    <MudText Typo="Typo.overline" Class="app-shell__eyebrow">404</MudText>
+    <MudText Typo="Typo.h4">Halaman yang Anda cari tidak ditemukan.</MudText>
+    <MudText Typo="Typo.body1">
+        Gunakan navigasi utama untuk kembali ke modul yang tersedia.
+    </MudText>
+
+    <MudStack Row="true" Spacing="2" Class="mt-4">
+        <BaseButton Text="Kembali ke Dashboard" StartIcon="@Icons.Material.Rounded.Home" OnClick="NavigateHomeAsync" />
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+
+    private Task NavigateHomeAsync(MouseEventArgs _)
+    {
+        NavigationManager.NavigateTo("/");
+        return Task.CompletedTask;
+    }
+}

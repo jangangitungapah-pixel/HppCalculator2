@@ -1,0 +1,109 @@
+@typeparam TItem
+
+<MudPaper Class="base-table">
+    @if (ShowToolbar)
+    {
+        <div class="base-table__toolbar">
+            <MudTextField T="string"
+                          Value="@_searchText"
+                          ValueChanged="HandleSearchChangedAsync"
+                          Placeholder="@SearchPlaceholder"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Rounded.Search"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Class="base-table__search" />
+
+            @if (ToolbarContent is not null)
+            {
+                <div class="base-table__actions">
+                    @ToolbarContent
+                </div>
+            }
+        </div>
+    }
+
+    <MudTable T="TItem"
+              Items="@FilteredItems"
+              Loading="@Loading"
+              Hover="true"
+              Dense="true"
+              Striped="true"
+              RowsPerPage="@RowsPerPage">
+        <HeaderContent>
+            @foreach (var column in Columns)
+            {
+                <MudTh>
+                    @if (column.SortBy is not null)
+                    {
+                        <MudTableSortLabel T="TItem" SortBy="@column.SortBy">
+                            @column.Title
+                        </MudTableSortLabel>
+                    }
+                    else
+                    {
+                        @column.Title
+                    }
+                </MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            @foreach (var column in Columns)
+            {
+                <MudTd DataLabel="@column.Title">
+                    @column.CellTemplate(context)
+                </MudTd>
+            }
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2">@EmptyMessage</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="@PageSizeOptions" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private string? _searchText;
+
+    [Parameter]
+    public IReadOnlyCollection<TItem> Items { get; set; } = Array.Empty<TItem>();
+
+    [Parameter]
+    public IReadOnlyCollection<BaseTableColumn<TItem>> Columns { get; set; } = Array.Empty<BaseTableColumn<TItem>>();
+
+    [Parameter]
+    public bool Loading { get; set; }
+
+    [Parameter]
+    public bool ShowToolbar { get; set; } = true;
+
+    [Parameter]
+    public string SearchPlaceholder { get; set; } = "Cari data";
+
+    [Parameter]
+    public string EmptyMessage { get; set; } = "Tidak ada data untuk ditampilkan.";
+
+    [Parameter]
+    public int RowsPerPage { get; set; } = 5;
+
+    [Parameter]
+    public int[] PageSizeOptions { get; set; } = [5, 10, 20];
+
+    [Parameter]
+    public RenderFragment? ToolbarContent { get; set; }
+
+    private IEnumerable<TItem> FilteredItems =>
+        string.IsNullOrWhiteSpace(_searchText)
+            ? Items
+            : Items.Where(item => Columns.Any(column =>
+                column.SearchTextSelector is not null &&
+                (column.SearchTextSelector(item)?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false)));
+
+    private Task HandleSearchChangedAsync(string? value)
+    {
+        _searchText = value;
+        return Task.CompletedTask;
+    }
+}

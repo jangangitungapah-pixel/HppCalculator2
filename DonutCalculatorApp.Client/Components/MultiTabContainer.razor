@@ -1,0 +1,70 @@
+<MudPaper Class="multi-tab">
+    <div class="multi-tab__header">
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+            @foreach (var tab in Tabs)
+            {
+                <MudChip T="string"
+                         Value="@tab.Id"
+                         Color="@(tab.Id == ActiveTabId ? Color.Primary : Color.Default)"
+                         Variant="@(tab.Id == ActiveTabId ? Variant.Filled : Variant.Outlined)"
+                         OnClick="() => SetActiveTabAsync(tab.Id)">
+                    <MudText Typo="Typo.body2">@tab.Title</MudText>
+
+                    @if (tab.Closable)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Rounded.Close"
+                                       Size="Size.Small"
+                                       Color="Color.Inherit"
+                                       OnClick="args => CloseTabAsync(args, tab.Id)" />
+                    }
+                </MudChip>
+            }
+        </MudStack>
+
+        @if (ShowAddButton)
+        {
+            <MudIconButton Icon="@Icons.Material.Rounded.AddCircle" Color="Color.Primary" OnClick="HandleAddTabAsync" />
+        }
+    </div>
+
+    <div class="multi-tab__content">
+        @ActiveTab?.ChildContent
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter]
+    public IList<MultiTabItem> Tabs { get; set; } = [];
+
+    [Parameter]
+    public string? ActiveTabId { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ActiveTabIdChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<string> TabClosed { get; set; }
+
+    [Parameter]
+    public EventCallback AddTabRequested { get; set; }
+
+    [Parameter]
+    public bool ShowAddButton { get; set; } = true;
+
+    private MultiTabItem? ActiveTab => Tabs.FirstOrDefault(item => item.Id == ActiveTabId) ?? Tabs.FirstOrDefault();
+
+    private Task SetActiveTabAsync(string tabId)
+    {
+        return ActiveTabIdChanged.InvokeAsync(tabId);
+    }
+
+    private async Task CloseTabAsync(MouseEventArgs _, string tabId)
+    {
+        await TabClosed.InvokeAsync(tabId);
+    }
+
+    private Task HandleAddTabAsync(MouseEventArgs _)
+    {
+        return AddTabRequested.InvokeAsync();
+    }
+}

@@ -1,0 +1,19 @@
+@page "/features/dashboard"
+
+<PageTitle>Dashboard Feature</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Dashboard Module</MudText>
+            <MudText Typo="Typo.h4">Snapshot KPI lintas modul.</MudText>
+        </div>
+    </header>
+
+    <section class="summary-strip">
+        <DashboardSummaryCard Title="Material" Value="128" Description="Material aktif di katalog." />
+        <DashboardSummaryCard Title="Inventory" Value="9" Description="Item stok kritis." />
+        <DashboardSummaryCard Title="Production" Value="14" Description="Batch hari ini." />
+        <DashboardSummaryCard Title="Finance" Value="Rp 8,4 jt" Description="Omzet berjalan." />
+    </section>
+</div>

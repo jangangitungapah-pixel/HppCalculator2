@@ -1,0 +1,32 @@
+@inject AppState AppState
+
+<MudThemeProvider
+    Theme="@AppTheme.Theme"
+    IsDarkMode="@AppState.IsDarkMode"
+    IsDarkModeChanged="HandleDarkModeChangedAsync"
+    ObserveSystemDarkModeChange="false" />
+<MudPopoverProvider />
+<MudDialogProvider CloseButton="true" FullWidth="true" MaxWidth="MaxWidth.Medium" />
+<MudSnackbarProvider />
+
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <DonutCalculatorApp.Client.Pages.NotFound />
+        </LayoutView>
+    </NotFound>
+</Router>
+
+<LoadingOverlay />
+
+@code {
+    private Task HandleDarkModeChangedAsync(bool value)
+    {
+        AppState.SetDarkMode(value);
+        return Task.CompletedTask;
+    }
+}

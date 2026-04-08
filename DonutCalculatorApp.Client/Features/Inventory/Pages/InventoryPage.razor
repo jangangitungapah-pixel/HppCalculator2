@@ -1,0 +1,81 @@
+@page "/features/inventory"
+
+<PageTitle>Gudang</PageTitle>
+
+<div class="workspace-page">
+    <header class="workspace-page__header">
+        <div class="workspace-page__header-copy">
+            <MudText Typo="Typo.overline" Class="app-shell__eyebrow">Inventory</MudText>
+            <MudText Typo="Typo.h4">Kontrol stok gudang per material.</MudText>
+            <MudText Typo="Typo.body1">Fokus halaman ini adalah visibilitas stok, safety threshold, dan item yang perlu restock.</MudText>
+        </div>
+    </header>
+
+    <BaseTable TItem="InventoryRow"
+               Items="@_rows"
+               Columns="@_columns"
+               Loading="false">
+        <ToolbarContent>
+            <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined">2 stok kritis</MudChip>
+        </ToolbarContent>
+    </BaseTable>
+</div>
+
+@code {
+    private readonly IReadOnlyList<InventoryRow> _rows =
+    [
+        new("Tepung Protein Tinggi", "gram", 24000m, 12000m, DateTime.Today),
+        new("Susu Cair Full Cream", "ml", 6500m, 5000m, DateTime.Today),
+        new("Ragi Instan", "gram", 800m, 1200m, DateTime.Today),
+        new("Box Donut 6 pcs", "pcs", 80m, 150m, DateTime.Today)
+    ];
+
+    private readonly IReadOnlyList<BaseTableColumn<InventoryRow>> _columns =
+    [
+        new()
+        {
+            Title = "Material",
+            SortBy = item => item.MaterialName,
+            SearchTextSelector = item => item.MaterialName,
+            CellTemplate = item => @<MudText Typo="Typo.subtitle2">@item.MaterialName</MudText>
+        },
+        new()
+        {
+            Title = "Stok Saat Ini",
+            SortBy = item => item.CurrentStock,
+            SearchTextSelector = item => item.CurrentStock.ToString(),
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.CurrentStock @item.Unit</MudText>
+        },
+        new()
+        {
+            Title = "Minimum",
+            SortBy = item => item.MinimumStock,
+            SearchTextSelector = item => item.MinimumStock.ToString(),
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.MinimumStock @item.Unit</MudText>
+        },
+        new()
+        {
+            Title = "Status",
+            SortBy = item => item.Gap,
+            SearchTextSelector = item => item.Gap > 0 ? "Kritis" : "Aman",
+            CellTemplate = item => @<MudChip T="string" Color="@(item.Gap > 0 ? Color.Error : Color.Success)" Variant="Variant.Filled">@(item.Gap > 0 ? "Restock" : "Aman")</MudChip>
+        },
+        new()
+        {
+            Title = "Update Terakhir",
+            SortBy = item => item.LastUpdated,
+            SearchTextSelector = item => item.LastUpdated.ToShortDateString(),
+            CellTemplate = item => @<MudText Typo="Typo.body2">@item.LastUpdated.ToString("dd MMM yyyy")</MudText>
+        }
+    ];
+
+    private sealed record InventoryRow(
+        string MaterialName,
+        string Unit,
+        decimal CurrentStock,
+        decimal MinimumStock,
+        DateTime LastUpdated)
+    {
+        public decimal Gap => MinimumStock - CurrentStock;
+    }
+}

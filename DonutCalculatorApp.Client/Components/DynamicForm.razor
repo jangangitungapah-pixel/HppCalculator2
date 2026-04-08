@@ -1,0 +1,53 @@
+<MudGrid Spacing="2">
+    @foreach (var field in Fields)
+    {
+        <MudItem xs="12" md="@(field.FieldType == DynamicFormFieldType.Multiline ? 12 : 6)">
+            @if (field.FieldType == DynamicFormFieldType.Select)
+            {
+                <BaseSelect TValue="string"
+                            Label="@field.Label"
+                            Placeholder="@field.Placeholder"
+                            Value="@field.Value"
+                            ValueChanged="value => UpdateField(field.Key, value)"
+                            Items="@field.Options" />
+            }
+            else
+            {
+                <BaseInput Label="@field.Label"
+                           Placeholder="@field.Placeholder"
+                           Value="@field.Value"
+                           ValueChanged="value => UpdateField(field.Key, value)"
+                           Required="@field.Required"
+                           HelperText="@field.HelperText"
+                           Lines="@(field.FieldType == DynamicFormFieldType.Multiline ? Math.Max(3, field.Lines) : 1)"
+                           InputType="@(field.FieldType == DynamicFormFieldType.Number ? InputType.Number : InputType.Text)"
+                           Validation="@(value => ValidateField(field, value))" />
+            }
+        </MudItem>
+    }
+</MudGrid>
+
+@code {
+    [Parameter]
+    public IList<DynamicFormField> Fields { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IList<DynamicFormField>> FieldsChanged { get; set; }
+
+    private async Task UpdateField(string key, string? value)
+    {
+        var field = Fields.First(item => item.Key == key);
+        field.Value = value?.Trim() ?? string.Empty;
+        await FieldsChanged.InvokeAsync(Fields);
+    }
+
+    private static string? ValidateField(DynamicFormField field, string? value)
+    {
+        if (field.Required && string.IsNullOrWhiteSpace(value))
+        {
+            return $"{field.Label} wajib diisi.";
+        }
+
+        return null;
+    }
+}
